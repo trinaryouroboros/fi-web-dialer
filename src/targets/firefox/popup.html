@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fi Web Dialer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <img src="icons/icon-32.png" width="24" height="24" alt="">
+      <div>
+        <h1>Fi Web Dialer</h1>
+        <p class="subtitle">Send <code>tel:</code> links to Google Fi Web Calls</p>
+      </div>
+    </header>
+
+    <p id="perm-status" class="status">Checking site permissions...</p>
+
+    <div class="actions">
+      <button id="grant-btn" type="button" class="btn btn-primary" hidden>
+        Enable on All Websites
+      </button>
+      <button id="open-calls-btn" type="button" class="btn btn-secondary">
+        Open Fi Web Calls
+      </button>
+    </div>
+
+    <section class="card" aria-label="Quick setup">
+      <h2>Quick Setup</h2>
+      <ol class="steps">
+        <li>Sign in to <strong>Google Fi</strong> at <code>messages.google.com/fiwebcalls</code>.</li>
+        <li>
+          In Firefox <strong>Settings &rarr; General &rarr; Applications</strong>, set
+          <code>tel</code> to <strong>Use Fi Web Dialer</strong> (handles script redirects such as Google Search).
+        </li>
+      </ol>
+    </section>
+
+    <details class="card troubleshooting">
+      <summary>Troubleshooting</summary>
+      <ul class="tips">
+        <li>
+          <strong>Windows app picker appears:</strong> Extensions aren&rsquo;t listed in Windows&rsquo; picker. Set <code>tel</code> to <strong>Use Fi Web Dialer</strong> in Firefox <strong>Settings &rarr; General &rarr; Applications</strong>.
+        </li>
+        <li>
+          <strong>Link isn&rsquo;t intercepted:</strong> Click the Extensions puzzle icon &rarr; <strong>Fi Web Dialer</strong> &rarr; enable <strong>On All Sites</strong> (or click <strong>Enable on All Websites</strong> above), then reload the page.
+        </li>
+        <li>
+          <strong>Tab opens but number isn&rsquo;t filled:</strong> Ensure you&rsquo;re signed into Google Fi. The extension clicks <strong>Make a call</strong> and fills the number without placing the call.
+        </li>
+        <li>
+          <strong>Private windows:</strong> Open <strong>Add-ons &rarr; Fi Web Dialer</strong> and set <strong>Run in Private Windows</strong> to <strong>Allow</strong>.
+        </li>
+      </ul>
+    </details>
+  </main>
+  <script src="shared/webext.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

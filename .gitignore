@@ -1,0 +1,13 @@
+# Build artifacts and packaged archives
+dist/
+*.xpi
+*.zip
+
+# Dependencies and test outputs
+node_modules/
+coverage/
+.nyc_output/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

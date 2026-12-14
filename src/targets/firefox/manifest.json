@@ -1,0 +1,85 @@
+{
+  "manifest_version": 3,
+  "name": "Fi Web Dialer",
+  "version": "0.1.0",
+  "description": "Intercepts tel: links and opens them in your Google Messages / Google Fi web calls tab.",
+  "homepage_url": "https://github.com/trinaryouroboros/fi-web-dialer",
+  "author": "trinaryouroboros",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Fi Web Dialer",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "permissions": [
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "shared/webext.js",
+      "shared/tab-routing.js",
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "shared/webext.js",
+        "shared/phone.js",
+        "shared/interceptor.js",
+        "content-interceptor.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "shared/main-hook.js",
+        "content-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["*://messages.google.com/*"],
+      "js": [
+        "shared/webext.js",
+        "shared/dialer-dom.js",
+        "content-dialer.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "tel",
+      "name": "Fi Web Dialer",
+      "uriTemplate": "dial.html?tel=%s"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "fi-web-dialer@trinaryouroboros.dev",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}
