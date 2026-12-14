@@ -60,7 +60,7 @@ Requires **Node.js** (tested on Node 24) and **Mozilla Firefox 142+**. No extern
 npm run package:firefox
 ```
 
-Creates `dist/fi-web-dialer-firefox-v0.1.0.zip` containing readable, unminified vanilla JavaScript ready for `addons.mozilla.org` (AMO) submission.
+Creates `dist/fi-web-dialer-firefox-v1.0.0.zip` containing readable, unminified vanilla JavaScript ready for `addons.mozilla.org` (AMO) submission.
 
 ## Running Tests
 
