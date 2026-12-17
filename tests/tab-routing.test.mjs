@@ -27,6 +27,8 @@ function createFakeWebExt({
     updatedTabs: [],
     focusedWindows: [],
     createdTabs: [],
+    removedTabs: [],
+    wentBackTabs: [],
     sentMessages: [],
     executedScripts: [],
     badges: []
@@ -97,6 +99,12 @@ function createFakeWebExt({
         calls.updatedTabs.push({ tabId, props });
         return tab;
       },
+      async goBack(tabId) {
+        calls.wentBackTabs.push(tabId);
+      },
+      async remove(tabId) {
+        calls.removedTabs.push(tabId);
+      },
       async sendMessage(tabId, message) {
         calls.sentMessages.push({ tabId, message });
         if (onSendMessage) {
@@ -148,10 +156,10 @@ function createFakeWebExt({
       },
       onInstalled: { addListener() {}, removeListener() {} },
       onStartup: { addListener() {}, removeListener() {} },
-      dispatch(message) {
+      dispatch(message, sender) {
         const results = [];
         for (const fn of runtimeListeners) {
-          results.push(fn(message));
+          results.push(fn(message, sender));
         }
         return results;
       }
@@ -374,4 +382,32 @@ test("leaves /fiwebcalls/messages SMS threads untouched when no calls tab is ope
   assert.equal(res.ok, true);
   assert.notEqual(res.tabId, 15);
   assert.equal(api.calls.createdTabs.length, 1);
+});
+
+test("protocol handler preserves original tab via goBack when hasHistory=true and closes only fresh dial tabs", async () => {
+  const api = createFakeWebExt({
+    initialTabs: [
+      { id: 22, windowId: 1, status: "complete", url: "https://messages.google.com/fiwebcalls/calls" }
+    ]
+  });
+  const listener = installBackgroundListener(api, { syncOnInit: false });
+
+  // Navigated existing tab (id: 9) -> goBack, do NOT remove tab 9
+  const resExisting = await api.runtime.dispatch(
+    { type: "DIAL_NUMBER", phoneNumber: "+18553216784", fromDialPage: true, hasHistory: true },
+    { tab: { id: 9 } }
+  )[0];
+  assert.deepEqual(resExisting, { ok: true, tabId: 22, tabHandled: true });
+  assert.deepEqual(api.calls.wentBackTabs, [9]);
+  assert.deepEqual(api.calls.removedTabs, []);
+
+  // Fresh handler tab (id: 10) -> remove temporary tab 10
+  const resFresh = await api.runtime.dispatch(
+    { type: "DIAL_NUMBER", phoneNumber: "+18553216784", fromDialPage: true, hasHistory: false },
+    { tab: { id: 10 } }
+  )[0];
+  assert.deepEqual(resFresh, { ok: true, tabId: 22, tabHandled: true });
+  assert.deepEqual(api.calls.removedTabs, [10]);
+
+  listener.uninstall();
 });

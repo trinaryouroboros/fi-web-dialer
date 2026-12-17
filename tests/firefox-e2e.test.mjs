@@ -189,10 +189,32 @@ function startFixtureServer() {
       const outer = document.createElement("mws-web-calls");
       const outerShadow = outer.attachShadow({ mode: "open" });
 
-      // Match real Google Fi /fiwebcalls/calls flow: initially shows "Make a call" button
+      // Decoy top-right Google Account link whose continue param ends in /fiwebcalls/calls
+      const banner = document.createElement("div");
+      banner.setAttribute("role", "banner");
+      const profileLink = document.createElement("a");
+      profileLink.id = "profile-link";
+      profileLink.href = "https://accounts.google.com/SignOutOptions?hl=en&continue=https://messages.google.com/fiwebcalls/calls";
+      profileLink.setAttribute("aria-label", "Google Account: Test User");
+      profileLink.textContent = "T";
+      window.__profileClicked = 0;
+      profileLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        window.__profileClicked += 1;
+      });
+      banner.appendChild(profileLink);
+      app.appendChild(banner);
+
+      // Match real Google Fi /fiwebcalls/calls flow: initially shows "Make a call" button with icon
       const makeCallBtn = document.createElement("button");
       makeCallBtn.id = "make-call";
-      makeCallBtn.textContent = "Make a call";
+      const matIcon = document.createElement("mat-icon");
+      matIcon.setAttribute("aria-hidden", "true");
+      matIcon.textContent = "call";
+      const btnText = document.createElement("span");
+      btnText.textContent = "Make a call";
+      makeCallBtn.appendChild(matIcon);
+      makeCallBtn.appendChild(btnText);
       outerShadow.appendChild(makeCallBtn);
       app.appendChild(outer);
 
@@ -418,6 +440,7 @@ test("Firefox E2E: installs extension, intercepts light/shadow tel links, and dr
               ok: true,
               inputValue: inputEl.value,
               buttonDisabled: btn.disabled,
+              profileClicked: window.__profileClicked,
               events: window.__dialerEvents
             });
           })
@@ -427,6 +450,7 @@ test("Firefox E2E: installs extension, intercepts light/shadow tel links, and dr
     });
 
     assert.equal(dialerResult.value.ok, true, dialerResult.value.error);
+    assert.equal(dialerResult.value.profileClicked, 0);
     assert.equal(dialerResult.value.inputValue, "+15558675309");
     assert.equal(dialerResult.value.buttonDisabled, false);
     assert.equal(dialerResult.value.events[0].type, "input");

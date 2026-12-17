@@ -8,6 +8,7 @@ const {
   querySelectorDeep,
   findDialerInput,
   findMakeCallButton,
+  findCallsNavButton,
   waitForDialerInput,
   setFrameworkInputValue,
   installDialerMessageHandler
@@ -223,4 +224,66 @@ test("findMakeCallButton and waitForDialerInput click Make a call before populat
   assert.equal(findDialerInput(doc).value, "+18553216784");
 
   handle.uninstall();
+});
+
+test("never clicks Google Account profile icon and ignores Material icon text inside Make a call", async () => {
+  const doc = new MockDocument();
+  doc.location = {
+    href: "https://messages.google.com/fiwebcalls/calls",
+    origin: "https://messages.google.com",
+    pathname: "/fiwebcalls/calls"
+  };
+
+  // Top-right Google Account header link whose continue URL ends in /fiwebcalls/calls
+  const banner = doc.createElement("div", { role: "banner" });
+  const profileLink = doc.createElement("a", {
+    href: "https://accounts.google.com/SignOutOptions?hl=en&continue=https://messages.google.com/fiwebcalls/calls",
+    "aria-label": "Google Account: Test User"
+  });
+  banner.appendChild(profileLink);
+  doc.body.appendChild(banner);
+
+  // Even an account link outside banner with accounts.google.com must be ignored
+  const externalLink = doc.createElement("a", {
+    href: "https://accounts.google.com/SignOutOptions?continue=https://messages.google.com/fiwebcalls/calls"
+  });
+  doc.body.appendChild(externalLink);
+
+  // Make a call button with Material icon ligature text + label span
+  const makeCallBtn = doc.createElement("button");
+  const icon = doc.createElement("mat-icon", { "aria-hidden": "true", textContent: "call" });
+  const label = doc.createElement("span", { textContent: "Make a call" });
+  makeCallBtn.appendChild(icon);
+  makeCallBtn.appendChild(label);
+  doc.body.appendChild(makeCallBtn);
+
+  assert.equal(findCallsNavButton(doc), null);
+  assert.equal(findMakeCallButton(doc), makeCallBtn);
+
+  // Simulate hydration delay: first click is ignored, retry click opens dialer input
+  let clickCount = 0;
+  makeCallBtn.addEventListener("click", () => {
+    clickCount += 1;
+    if (clickCount === 2) {
+      const input = doc.createElement("input", {
+        type: "text",
+        placeholder: "Type a name or phone number"
+      });
+      doc.body.appendChild(input);
+    }
+  });
+
+  const found = await waitForDialerInput({
+    document: doc,
+    timeoutMs: 1000,
+    pollIntervalMs: 15,
+    makeCallRetryMs: 30,
+    maxMakeCallAttempts: 3,
+    MutationObserver: MockMutationObserver
+  });
+
+  assert.equal(profileLink.clicked, 0);
+  assert.equal(externalLink.clicked, 0);
+  assert.equal(makeCallBtn.clicked, 2);
+  assert.equal(found.getAttribute("placeholder"), "Type a name or phone number");
 });

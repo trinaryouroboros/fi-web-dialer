@@ -298,7 +298,7 @@
     const fiWebCallsUrl = options.fiWebCallsUrl ?? FI_WEB_CALLS_URL;
     const loadTimeoutMs = options.loadTimeoutMs ?? 15000;
 
-    return async function handleDialRequest(rawPhoneNumber) {
+    return async function handleDialRequest(rawPhoneNumber, context = {}) {
       const phoneNumber = typeof rawPhoneNumber === "string" ? rawPhoneNumber.trim() : "";
       if (!phoneNumber) {
         return { ok: false, reason: "empty_phone_number" };
@@ -321,12 +321,32 @@
         needsLoadWait = true;
       }
 
+      let sourceTabHandled = false;
+      const sourceTabId = context.sourceTabId;
+      if (context.fromDialPage && sourceTabId !== undefined && sourceTabId !== targetTab.id) {
+        if (context.hasHistory && typeof api.tabs?.goBack === "function") {
+          sourceTabHandled = true;
+          await api.tabs.goBack(sourceTabId).catch(() => {
+            sourceTabHandled = false;
+          });
+        } else if (!context.hasHistory && typeof api.tabs?.remove === "function") {
+          sourceTabHandled = true;
+          await api.tabs.remove(sourceTabId).catch(() => {
+            sourceTabHandled = false;
+          });
+        }
+      }
+
       if (needsLoadWait) {
         await waitForTabComplete(api, targetTab.id, loadTimeoutMs);
       }
 
       await sendPopulateMessage(api, targetTab.id, phoneNumber, options);
-      return { ok: true, tabId: targetTab.id };
+      return {
+        ok: true,
+        tabId: targetTab.id,
+        ...(sourceTabHandled ? { tabHandled: true } : {})
+      };
     };
   }
 
@@ -338,9 +358,13 @@
     const logger = options.logger ?? console;
     const handleDialRequest = createDialHandler(api, options);
 
-    function onMessage(message) {
+    function onMessage(message, sender) {
       if (message?.type === "DIAL_NUMBER" && message.phoneNumber) {
-        return handleDialRequest(message.phoneNumber).catch((err) => {
+        return handleDialRequest(message.phoneNumber, {
+          fromDialPage: Boolean(message.fromDialPage),
+          hasHistory: Boolean(message.hasHistory),
+          sourceTabId: sender?.tab?.id
+        }).catch((err) => {
           logger.error("[Fi Web Dialer] Error handling dial request:", err);
           return { ok: false, reason: err?.message || String(err) };
         });

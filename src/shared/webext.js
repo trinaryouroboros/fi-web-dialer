@@ -44,6 +44,7 @@
             getCurrent: promisifyMethod(chromeScope.tabs, "getCurrent", chromeScope),
             create: promisifyMethod(chromeScope.tabs, "create", chromeScope),
             update: promisifyMethod(chromeScope.tabs, "update", chromeScope),
+            goBack: promisifyMethod(chromeScope.tabs, "goBack", chromeScope),
             remove: promisifyMethod(chromeScope.tabs, "remove", chromeScope),
             sendMessage: promisifyMethod(chromeScope.tabs, "sendMessage", chromeScope),
             onUpdated: chromeScope.tabs.onUpdated,

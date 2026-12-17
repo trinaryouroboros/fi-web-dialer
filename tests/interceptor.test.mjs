@@ -228,19 +228,21 @@ test("installMainWorldTelHooks intercepts detached a.click(), window.open(tel:),
   interceptor.uninstall();
 });
 
-test("dial-page helper parses tel query param, sends DIAL_NUMBER, and closes tab", async () => {
+test("dial-page helper closes fresh tabs but navigates back when original tab had history", async () => {
   assert.equal(extractTelFromQuery("?tel=tel%3A%2B1-855-321-6784", sanitizePhoneNumber), "+18553216784");
   assert.equal(extractTelFromQuery("?tel=8553216784", sanitizePhoneNumber), "8553216784");
   assert.equal(extractTelFromQuery("?other=1", sanitizePhoneNumber), "");
 
-  const sent = [];
-  const removed = [];
-  const statuses = [];
-  const res = await runDialPage({
+  // Case 1: Fresh tab (history.length === 1) -> removes temporary handler tab
+  const sentFresh = [];
+  const removedFresh = [];
+  const wentBackFresh = [];
+  const resFresh = await runDialPage({
     location: { search: "?tel=tel%3A%2B18553216784" },
+    window: { history: { length: 1 } },
     runtime: {
       async sendMessage(msg) {
-        sent.push(msg);
+        sentFresh.push(msg);
         return { ok: true };
       }
     },
@@ -249,16 +251,50 @@ test("dial-page helper parses tel query param, sends DIAL_NUMBER, and closes tab
         return { id: 91 };
       },
       async remove(id) {
-        removed.push(id);
+        removedFresh.push(id);
+      },
+      async goBack(id) {
+        wentBackFresh.push(id);
       }
     },
-    sanitizePhoneNumber,
-    onStatus: (s) => statuses.push(s)
+    sanitizePhoneNumber
   });
 
-  assert.equal(res.ok, true);
-  assert.equal(res.phoneNumber, "+18553216784");
-  assert.deepEqual(sent, [{ type: "DIAL_NUMBER", phoneNumber: "+18553216784" }]);
-  assert.deepEqual(removed, [91]);
-  assert.match(statuses[0], /\+18553216784/);
+  assert.equal(resFresh.ok, true);
+  assert.equal(resFresh.hasHistory, false);
+  assert.deepEqual(sentFresh, [
+    { type: "DIAL_NUMBER", phoneNumber: "+18553216784", fromDialPage: true, hasHistory: false }
+  ]);
+  assert.deepEqual(removedFresh, [91]);
+  assert.deepEqual(wentBackFresh, []);
+
+  // Case 2: Existing tab with prior history (history.length > 1) -> goes back, NEVER closes tab
+  const removedExisting = [];
+  const wentBackExisting = [];
+  const resExisting = await runDialPage({
+    location: { search: "?tel=tel%3A%2B18553216784" },
+    window: { history: { length: 3 } },
+    runtime: {
+      async sendMessage() {
+        return { ok: true };
+      }
+    },
+    tabs: {
+      async getCurrent() {
+        return { id: 92 };
+      },
+      async remove(id) {
+        removedExisting.push(id);
+      },
+      async goBack(id) {
+        wentBackExisting.push(id);
+      }
+    },
+    sanitizePhoneNumber
+  });
+
+  assert.equal(resExisting.ok, true);
+  assert.equal(resExisting.hasHistory, true);
+  assert.deepEqual(removedExisting, []);
+  assert.deepEqual(wentBackExisting, [92]);
 });

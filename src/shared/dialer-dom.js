@@ -15,6 +15,7 @@
   ];
 
   const MAKE_CALL_SELECTORS = [
+    'a[href$="/calls/new"]',
     'a[href*="/calls/new"]',
     'button[aria-label*="make a call" i]',
     'a[aria-label*="make a call" i]',
@@ -23,15 +24,17 @@
     'a[aria-label*="new call" i]'
   ];
 
-  const MAKE_CALL_TEXT_RE = /^(?:make a call|new call|start a? ?call)$/i;
+  const MAKE_CALL_TEXT_RE = /\b(?:make a call|new call|start a? ?call)\b/i;
 
   const CALLS_NAV_SELECTORS = [
     'a[href$="/calls"]',
-    'a[href*="/fiwebcalls/calls"]:not([href*="/calls/new"])',
-    'a[href*="/web/calls"]:not([href*="/calls/new"])',
+    'a[href*="/fiwebcalls/calls"]',
+    'a[href*="/web/calls"]',
     '[role="tab"][aria-label*="Calls" i]',
     'button[aria-label="Calls" i]'
   ];
+
+  const EXCLUDED_ARIA_RE = /\b(?:google account|account|profile|sign out|google apps|settings|menu|help)\b/i;
 
   const installedTargets = new WeakSet();
 
@@ -71,6 +74,57 @@
     return true;
   }
 
+  function isInsideHeaderOrAccountUi(el) {
+    let cur = el;
+    while (cur) {
+      const role = typeof cur.getAttribute === "function" ? cur.getAttribute("role") : null;
+      const id = typeof cur.getAttribute === "function" ? cur.getAttribute("id") : null;
+      if (role === "banner" || id === "gb") {
+        return true;
+      }
+      cur = cur.parentNode || cur.host || null;
+    }
+    return false;
+  }
+
+  function getResolvedAnchorUrl(el, doc) {
+    const rawHref =
+      (typeof el?.getAttribute === "function" ? el.getAttribute("href") : null) ??
+      (typeof el?.href === "string" ? el.href : null);
+    if (!rawHref) return null;
+
+    const baseHref = doc?.location?.href || "https://messages.google.com/fiwebcalls";
+    try {
+      return new URL(rawHref, baseHref);
+    } catch {
+      return null;
+    }
+  }
+
+  function isAllowedSameOriginNav(el, doc, pathRegex) {
+    if (isInsideHeaderOrAccountUi(el)) {
+      return false;
+    }
+    const aria = typeof el?.getAttribute === "function" ? el.getAttribute("aria-label") : null;
+    if (aria && EXCLUDED_ARIA_RE.test(aria)) {
+      return false;
+    }
+
+    const tag = typeof el?.tagName === "string" ? el.tagName.toUpperCase() : "";
+    if (tag === "A") {
+      const parsed = getResolvedAnchorUrl(el, doc);
+      if (!parsed) return false;
+      const baseOrigin = doc?.location?.origin || "https://messages.google.com";
+      if (parsed.origin !== baseOrigin && parsed.hostname !== "messages.google.com") {
+        return false;
+      }
+      if (pathRegex && !pathRegex.test(parsed.pathname)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function findFirstDeepMatch(root, matcher, doc = root?.ownerDocument || root) {
     if (!root || typeof root.querySelectorAll !== "function") {
       return null;
@@ -98,15 +152,20 @@
    * Traverses light DOM and nested open Shadow DOM roots for the first matching
    * visible candidate element.
    */
-  function querySelectorDeep(selector, root = globalScope.document, doc = root?.ownerDocument || root) {
+  function querySelectorDeep(
+    selector,
+    root = globalScope.document,
+    doc = root?.ownerDocument || root,
+    extraFilter = null
+  ) {
     return findFirstDeepMatch(
       root,
       (scopeRoot, scopeDoc) => {
         const matches = scopeRoot.querySelectorAll(selector);
         for (const match of matches) {
-          if (isElementCandidateVisible(match, scopeDoc)) {
-            return match;
-          }
+          if (!isElementCandidateVisible(match, scopeDoc)) continue;
+          if (extraFilter && !extraFilter(match, scopeDoc)) continue;
+          return match;
         }
         return null;
       },
@@ -114,11 +173,11 @@
     );
   }
 
-  function findVisibleBySelectors(selectors, root) {
+  function findVisibleBySelectors(selectors, root, extraFilter = null) {
     if (!root) return null;
     const doc = root.ownerDocument || root;
     for (const selector of selectors) {
-      const match = querySelectorDeep(selector, root, doc);
+      const match = querySelectorDeep(selector, root, doc, extraFilter);
       if (match) {
         return match;
       }
@@ -130,21 +189,66 @@
     return findVisibleBySelectors(DIALER_INPUT_SELECTORS, root);
   }
 
+  function isIconNode(node) {
+    if (!node || typeof node.tagName !== "string") return false;
+    const tag = node.tagName.toUpperCase();
+    if (tag === "MAT-ICON" || tag === "SVG") return true;
+    if (typeof node.getAttribute === "function") {
+      if (node.getAttribute("aria-hidden") === "true") return true;
+      const cls = node.getAttribute("class") || "";
+      if (/\b(?:material-icons|material-symbols|google-material-icons)\b/i.test(cls)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function collectReadableText(node) {
+    if (!node) return "";
+    // Real DOM Text node (nodeType === 3)
+    if (node.nodeType === 3) {
+      return node.nodeValue || "";
+    }
+    if (isIconNode(node)) {
+      return "";
+    }
+    const childNodes = node.childNodes;
+    if (childNodes && childNodes.length > 0) {
+      let out = "";
+      for (const child of childNodes) {
+        out += " " + collectReadableText(child);
+      }
+      return out;
+    }
+    const children = node.children;
+    if (children && children.length > 0) {
+      let out = "";
+      for (const child of children) {
+        out += " " + collectReadableText(child);
+      }
+      if (out.trim()) return out;
+    }
+    return (
+      (typeof node.textContent === "string" && node.textContent) ||
+      (typeof node.innerText === "string" && node.innerText) ||
+      ""
+    );
+  }
+
   function getNormalizedElementText(el) {
-    const raw =
-      (typeof el?.textContent === "string" && el.textContent) ||
-      (typeof el?.innerText === "string" && el.innerText) ||
-      "";
-    return raw.replace(/\s+/g, " ").trim();
+    return collectReadableText(el).replace(/\s+/g, " ").trim();
   }
 
   /**
-   * Finds the "Make a call" / "New call" trigger on Google Fi / Messages Web Calls.
+   * Finds the "Make a call" / "New call" trigger on Google Fi / Messages Web Calls,
+   * ignoring header/account links and stripping Material icon ligatures.
    */
   function findMakeCallButton(root = globalScope.document) {
     if (!root) return null;
 
-    const bySelector = findVisibleBySelectors(MAKE_CALL_SELECTORS, root);
+    const bySelector = findVisibleBySelectors(MAKE_CALL_SELECTORS, root, (el, doc) =>
+      isAllowedSameOriginNav(el, doc, /\/calls\/new\/?$/i)
+    );
     if (bySelector) {
       return bySelector;
     }
@@ -156,8 +260,14 @@
         const candidates = scopeRoot.querySelectorAll('a, button, [role="button"]');
         for (const el of candidates) {
           if (!isElementCandidateVisible(el, scopeDoc)) continue;
+          if (!isAllowedSameOriginNav(el, scopeDoc, null)) continue;
+
+          const aria = typeof el.getAttribute === "function" ? el.getAttribute("aria-label") : "";
           const text = getNormalizedElementText(el);
-          if (MAKE_CALL_TEXT_RE.test(text)) {
+          const candidateLabel =
+            (aria && MAKE_CALL_TEXT_RE.test(aria) && aria) ||
+            (text && text.length <= 40 && MAKE_CALL_TEXT_RE.test(text) && text);
+          if (candidateLabel) {
             return el;
           }
         }
@@ -168,7 +278,9 @@
   }
 
   function findCallsNavButton(root = globalScope.document) {
-    return findVisibleBySelectors(CALLS_NAV_SELECTORS, root);
+    return findVisibleBySelectors(CALLS_NAV_SELECTORS, root, (el, doc) =>
+      isAllowedSameOriginNav(el, doc, /\/calls\/?$/i)
+    );
   }
 
   function triggerElementClick(el) {
@@ -202,14 +314,21 @@
     return /\/messages(?:\/|$)|\/conversations(?:\/|$)/i.test(pathname);
   }
 
+  function isOnCallsRoute(doc) {
+    const pathname = doc?.location?.pathname || "";
+    return /\/calls(?:\/|$)/i.test(pathname);
+  }
+
   /**
    * Waits for the Google Fi web dialer `<input>` to appear, automatically clicking
-   * "Make a call" (if shown) to reveal the dialer entry screen.
+   * "Make a call" (retrying if Angular is still hydrating) to reveal the dialer.
    */
   function waitForDialerInput(options = {}) {
     const doc = options.document ?? globalScope.document;
     const timeoutMs = options.timeoutMs ?? 12000;
     const pollIntervalMs = options.pollIntervalMs ?? 150;
+    const makeCallRetryMs = options.makeCallRetryMs ?? 1200;
+    const maxMakeCallAttempts = options.maxMakeCallAttempts ?? 3;
     const signal = options.signal;
     const MutationObserverCtor =
       options.MutationObserver ?? doc?.defaultView?.MutationObserver ?? globalScope.MutationObserver;
@@ -220,7 +339,8 @@
         return;
       }
 
-      let clickedMakeCall = false;
+      let makeCallAttempts = 0;
+      let lastMakeCallClickAt = 0;
       let clickedCallsNav = false;
 
       function tryAdvanceUi() {
@@ -229,19 +349,30 @@
           return existingInput;
         }
 
-        if (!clickedMakeCall) {
-          const makeCallBtn = findMakeCallButton(doc);
-          if (makeCallBtn) {
-            clickedMakeCall = true;
+        const makeCallBtn = findMakeCallButton(doc);
+        if (makeCallBtn) {
+          const now = Date.now();
+          const shouldClick =
+            makeCallAttempts === 0 ||
+            (makeCallAttempts < maxMakeCallAttempts && now - lastMakeCallClickAt >= makeCallRetryMs);
+          if (shouldClick) {
+            makeCallAttempts += 1;
+            lastMakeCallClickAt = now;
             triggerElementClick(makeCallBtn);
             const immediateInput = findDialerInput(doc);
             if (immediateInput) {
               return immediateInput;
             }
           }
+          return null;
         }
 
-        if (!clickedCallsNav && !clickedMakeCall && !isOnMessagesChatRoute(doc)) {
+        if (
+          !clickedCallsNav &&
+          makeCallAttempts === 0 &&
+          !isOnCallsRoute(doc) &&
+          !isOnMessagesChatRoute(doc)
+        ) {
           const callsNavBtn = findCallsNavButton(doc);
           if (callsNavBtn) {
             clickedCallsNav = true;
@@ -416,6 +547,8 @@
         document: doc,
         timeoutMs: options.timeoutMs ?? 12000,
         pollIntervalMs: options.pollIntervalMs ?? 150,
+        makeCallRetryMs: options.makeCallRetryMs ?? 1200,
+        maxMakeCallAttempts: options.maxMakeCallAttempts ?? 3,
         signal: activeAbortController?.signal
       })
         .then((inputElement) => {

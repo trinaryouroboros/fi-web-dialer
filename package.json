@@ -1,6 +1,6 @@
 {
   "name": "fi-web-dialer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Multi-browser WebExtension repository for Fi Web Dialer (starting with Firefox)",
   "license": "MIT",

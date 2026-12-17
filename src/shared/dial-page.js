@@ -19,8 +19,43 @@
   }
 
   /**
+   * Restores the original tab page via history back when `dial.html` navigated an
+   * existing tab, or closes the tab only if `dial.html` opened in a fresh tab.
+   */
+  async function restoreOrCloseHandlerTab({ win, tabs, hasHistory }) {
+    if (hasHistory) {
+      if (typeof tabs?.getCurrent === "function" && typeof tabs?.goBack === "function") {
+        try {
+          const currentTab = await tabs.getCurrent();
+          if (currentTab?.id !== undefined) {
+            await tabs.goBack(currentTab.id);
+            return;
+          }
+        } catch {
+          // Fall back to window.history.back()
+        }
+      }
+      win?.history?.back?.();
+      return;
+    }
+
+    if (typeof tabs?.getCurrent === "function" && typeof tabs?.remove === "function") {
+      try {
+        const currentTab = await tabs.getCurrent();
+        if (currentTab?.id !== undefined) {
+          await tabs.remove(currentTab.id);
+          return;
+        }
+      } catch {
+        // Fall through to window.close()
+      }
+    }
+    win?.close?.();
+  }
+
+  /**
    * Handles incoming `protocol_handlers` navigations by forwarding the parsed
-   * phone number to `DIAL_NUMBER` and closing the temporary handler tab.
+   * phone number to `DIAL_NUMBER` and preserving any prior tab history.
    */
   async function runDialPage(options = {}) {
     const loc = options.location ?? globalScope.location;
@@ -37,30 +72,24 @@
       return { ok: false, reason: "invalid_tel_param" };
     }
 
+    const hasHistory = Number(win?.history?.length ?? 0) > 1;
     onStatus?.(`Opening ${phoneNumber} in Fi Web Calls...`);
 
     let response = null;
     try {
       response = await runtime.sendMessage({
         type: "DIAL_NUMBER",
-        phoneNumber
+        phoneNumber,
+        fromDialPage: true,
+        hasHistory
       });
     } finally {
-      if (typeof tabs?.getCurrent === "function" && typeof tabs?.remove === "function") {
-        try {
-          const currentTab = await tabs.getCurrent();
-          if (currentTab?.id !== undefined) {
-            await tabs.remove(currentTab.id);
-          }
-        } catch {
-          win?.close?.();
-        }
-      } else {
-        win?.close?.();
+      if (!response?.tabHandled) {
+        await restoreOrCloseHandlerTab({ win, tabs, hasHistory });
       }
     }
 
-    return { ok: true, phoneNumber, response };
+    return { ok: true, phoneNumber, hasHistory, response };
   }
 
   const exported = {
