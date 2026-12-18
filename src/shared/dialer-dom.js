@@ -561,13 +561,21 @@
         });
     }
 
-    runtime.onMessage.addListener(onMessage);
+    const addAsyncListener =
+      options.addAsyncMessageListener ?? globalScope.FiWebDialer?.addAsyncMessageListener;
+    const removeMessageListener =
+      typeof addAsyncListener === "function"
+        ? addAsyncListener(runtime, onMessage)
+        : (() => {
+            runtime.onMessage.addListener(onMessage);
+            return () => runtime.onMessage.removeListener?.(onMessage);
+          })();
     installedTargets.add(installKey);
 
     return {
       uninstall() {
         activeAbortController?.abort();
-        runtime.onMessage.removeListener?.(onMessage);
+        removeMessageListener();
         installedTargets.delete(installKey);
       }
     };

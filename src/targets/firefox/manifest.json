@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fi Web Dialer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Intercepts tel: links and opens them in your Google Messages / Google Fi web calls tab.",
   "homepage_url": "https://github.com/trinaryouroboros/fi-web-dialer",
   "author": "trinaryouroboros",

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fi Web Dialer</title>
+  <link rel="stylesheet" href="shared/popup.css">
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <img src="icons/icon-32.png" width="24" height="24" alt="">
+      <div>
+        <h1>Fi Web Dialer</h1>
+        <p class="subtitle">Send <code>tel:</code> links to Google Fi Web Calls</p>
+      </div>
+    </header>
+
+    <p id="perm-status" class="status">Checking site permissions...</p>
+
+    <div class="actions">
+      <button id="grant-btn" type="button" class="btn btn-primary" hidden>
+        Enable on All Websites
+      </button>
+      <button id="open-calls-btn" type="button" class="btn btn-secondary">
+        Open Fi Web Calls
+      </button>
+    </div>
+
+    <section class="card" aria-label="Quick setup">
+      <h2>Quick Setup</h2>
+      <ol class="steps">
+        <li>Sign in to <strong>Google Fi</strong> at <code>messages.google.com/fiwebcalls</code>.</li>
+        <li>
+          Click any <code>tel:</code> link online&mdash;Fi Web Dialer switches to your Fi Calls tab,
+          clicks <strong>Make a call</strong>, and fills the number without placing the call.
+        </li>
+      </ol>
+    </section>
+
+    <details class="card troubleshooting">
+      <summary>Troubleshooting</summary>
+      <ul class="tips">
+        <li>
+          <strong>Link isn&rsquo;t intercepted:</strong> Open your browser&rsquo;s Extensions page
+          (<code>chrome://extensions</code>, <code>edge://extensions</code>, or
+          <code>brave://extensions</code>) &rarr; <strong>Details</strong> &rarr; ensure
+          <strong>Site access</strong> is set to <strong>On all sites</strong>, then reload the tab.
+        </li>
+        <li>
+          <strong>Browser prompts to open an app:</strong> Sites using
+          <code>window.location</code> script redirects bypass DOM clicks (Chromium extensions
+          cannot register <code>tel:</code> protocol handlers). Copy/paste or use standard
+          <code>tel:</code> links directly.
+        </li>
+        <li>
+          <strong>Tab opens but number isn&rsquo;t filled:</strong> Ensure you&rsquo;re signed into
+          Google Fi at <code>messages.google.com/fiwebcalls</code>.
+        </li>
+        <li>
+          <strong>Incognito / InPrivate:</strong> Enable <strong>Allow in Incognito</strong>
+          (or <strong>InPrivate</strong>) on the extension&rsquo;s Details page if needed.
+        </li>
+      </ul>
+    </details>
+  </main>
+  <script src="shared/webext.js"></script>
+  <script src="shared/popup-controller.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

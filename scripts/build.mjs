@@ -37,7 +37,7 @@ export function buildTarget(targetName, repoRoot = DEFAULT_REPO_ROOT) {
   copyDirectory(
     path.join(repoRoot, "src", "shared"),
     path.join(distDir, "shared"),
-    (entry) => entry.isDirectory() || entry.name.endsWith(".js")
+    (entry) => entry.isDirectory() || entry.name.endsWith(".js") || entry.name.endsWith(".css")
   );
   copyDirectory(
     path.join(repoRoot, "src", "assets", "icons"),

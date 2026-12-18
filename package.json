@@ -1,17 +1,20 @@
 {
   "name": "fi-web-dialer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
-  "description": "Multi-browser WebExtension repository for Fi Web Dialer (starting with Firefox)",
+  "description": "Multi-browser WebExtension repository for Fi Web Dialer (Firefox and Chromium: Chrome, Edge, Brave)",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:firefox": "node scripts/build.mjs firefox",
+    "build:chromium": "node scripts/build.mjs chromium",
     "validate": "node scripts/build.mjs --validate-only",
     "package:firefox": "node scripts/package.mjs firefox",
+    "package:chromium": "node scripts/package.mjs chromium",
+    "package:all": "node scripts/package.mjs",
     "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
     "test:unit": "node --test tests/phone.test.mjs tests/interceptor.test.mjs tests/tab-routing.test.mjs tests/dialer-dom.test.mjs tests/build-manifest.test.mjs",
-    "test:e2e": "node scripts/build.mjs firefox && node --test tests/firefox-e2e.test.mjs"
+    "test:e2e": "node scripts/build.mjs && node --test tests/firefox-e2e.test.mjs tests/chromium-e2e.test.mjs"
   }
 }

@@ -155,12 +155,15 @@ export function validateBuiltTarget(targetName, distDir) {
     }
   }
 
-  if (targetName === "chrome") {
+  if (targetName === "chrome" || targetName === "chromium" || targetName === "edge" || targetName === "brave") {
     if (!manifest.background?.service_worker) {
-      throw new Error('Chrome manifest must define background.service_worker.');
+      throw new Error(`Target "${targetName}" manifest must define background.service_worker.`);
     }
     if (manifest.browser_specific_settings?.gecko) {
-      throw new Error('Chrome manifest must not include browser_specific_settings.gecko.');
+      throw new Error(`Target "${targetName}" manifest must not include browser_specific_settings.gecko.`);
+    }
+    if (manifest.protocol_handlers) {
+      throw new Error(`Target "${targetName}" manifest must not include protocol_handlers (unsupported in Chromium extensions).`);
     }
   }
 

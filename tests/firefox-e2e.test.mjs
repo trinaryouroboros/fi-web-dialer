@@ -165,8 +165,13 @@ function startFixtureServer() {
 <head><meta charset="utf-8"><title>Tel Link Fixture</title></head>
 <body>
   <a id="call-link" href="tel:+1-555-867-5309"><span>Call Support</span></a>
+  <span id="gsearch-span" role="button" tabindex="0" aria-label="Call Phone Number (631) 669-1055">(631) 669-1055</span>
   <div id="shadow-host"></div>
   <script>
+    window.__gsearchFallbackRan = 0;
+    document.getElementById("gsearch-span").addEventListener("click", () => {
+      window.__gsearchFallbackRan += 1;
+    });
     const host = document.getElementById("shadow-host");
     const shadow = host.attachShadow({ mode: "open" });
     const a = document.createElement("a");
@@ -417,6 +422,25 @@ test("Firefox E2E: installs extension, intercepts light/shadow tel links, and dr
     await client.command("WebDriver:SwitchToWindow", { handle: newHandleIframe });
     const iframeUrl = await waitForCurrentUrlMatch(client, /^https:\/\/messages\.google\.com\/fiwebcalls/);
     assert.match(iframeUrl, /^https:\/\/messages\.google\.com\/fiwebcalls/);
+    await client.command("WebDriver:CloseWindow");
+    await client.command("WebDriver:SwitchToWindow", { handle: originalHandle });
+
+    // Google Search-style <span aria-label="Call Phone Number (631) 669-1055">
+    await client.command("WebDriver:ExecuteScript", {
+      script: `document.getElementById("gsearch-span").click();`,
+      args: []
+    });
+    const handlesAfterGsearch = await waitForHandleCount(client, 2);
+    const newHandleGsearch = handlesAfterGsearch.find((h) => h !== originalHandle);
+    assert.ok(newHandleGsearch, "Expected Google Search Call Phone Number span click to open fiwebcalls tab");
+    const fallbackRan = await client.command("WebDriver:ExecuteScript", {
+      script: `return window.__gsearchFallbackRan;`,
+      args: []
+    });
+    assert.equal(fallbackRan.value, 0);
+    await client.command("WebDriver:SwitchToWindow", { handle: newHandleGsearch });
+    const gsearchUrl = await waitForCurrentUrlMatch(client, /^https:\/\/messages\.google\.com\/fiwebcalls/);
+    assert.match(gsearchUrl, /^https:\/\/messages\.google\.com\/fiwebcalls/);
     await client.command("WebDriver:CloseWindow");
     await client.command("WebDriver:SwitchToWindow", { handle: originalHandle });
 

@@ -47,67 +47,82 @@ function parseZipEntries(zipBuffer) {
   return entries;
 }
 
-test("discoverTargets detects firefox and buildTarget produces valid dist/firefox bundle", () => {
+test("discoverTargets detects chromium and firefox and produces valid bundles", () => {
   const targets = discoverTargets(DEFAULT_REPO_ROOT);
-  assert.ok(targets.includes("firefox"));
+  assert.deepEqual(targets, ["chromium", "firefox"]);
 
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fi-dialer-ff-build-"));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fi-dialer-build-"));
   try {
     fs.cpSync(path.join(DEFAULT_REPO_ROOT, "src"), path.join(tmpRoot, "src"), { recursive: true });
-    const built = buildTarget("firefox", tmpRoot);
-    assert.equal(built.manifest.manifest_version, 3);
-    assert.equal(built.manifest.name, "Fi Web Dialer");
-    assert.ok(built.files.includes("manifest.json"));
-    assert.ok(built.files.includes("dial.html"));
-    assert.ok(built.files.includes("popup.html"));
-    assert.ok(built.files.includes("content-main.js"));
-    assert.ok(built.files.includes("shared/webext.js"));
-    assert.ok(built.files.includes("shared/phone.js"));
-    assert.ok(built.files.includes("shared/interceptor.js"));
-    assert.ok(built.files.includes("shared/main-hook.js"));
-    assert.ok(built.files.includes("shared/dial-page.js"));
-    assert.ok(built.files.includes("shared/tab-routing.js"));
-    assert.ok(built.files.includes("shared/dialer-dom.js"));
-    assert.ok(built.files.includes("icons/icon-48.png"));
-    assert.ok(built.files.includes("icons/icon-96.png"));
+    for (const targetName of targets) {
+      const built = buildTarget(targetName, tmpRoot);
+      assert.equal(built.manifest.manifest_version, 3);
+      assert.equal(built.manifest.name, "Fi Web Dialer");
+      assert.equal(built.manifest.version, "1.0.2");
+      assert.ok(built.files.includes("manifest.json"));
+      assert.ok(built.files.includes("popup.html"));
+      assert.ok(built.files.includes("content-main.js"));
+      assert.ok(built.files.includes("shared/webext.js"));
+      assert.ok(built.files.includes("shared/phone.js"));
+      assert.ok(built.files.includes("shared/interceptor.js"));
+      assert.ok(built.files.includes("shared/main-hook.js"));
+      assert.ok(built.files.includes("shared/popup-controller.js"));
+      assert.ok(built.files.includes("shared/popup.css"));
+      assert.ok(built.files.includes("shared/tab-routing.js"));
+      assert.ok(built.files.includes("shared/dialer-dom.js"));
+      assert.ok(built.files.includes("icons/icon-48.png"));
+      assert.ok(built.files.includes("icons/icon-128.png"));
 
-    for (const htmlFile of ["popup.html", "dial.html"]) {
-      const html = fs.readFileSync(path.join(built.distDir, htmlFile), "utf8");
-      assert.doesNotMatch(
-        html,
-        /<script(?![^>]*\bsrc=)[^>]*>/i,
-        `${htmlFile} must not use inline scripts`
-      );
-      for (const match of html.matchAll(/<(?:script[^>]*src|link[^>]*href)="([^"]+)"/gi)) {
-        const refPath = match[1].replace(/^\//, "");
-        assert.ok(built.files.includes(refPath), `${htmlFile} references missing asset "${refPath}"`);
+      if (targetName === "firefox") {
+        assert.ok(built.files.includes("dial.html"));
+        assert.ok(built.files.includes("shared/dial-page.js"));
+      } else {
+        assert.equal(built.manifest.background.service_worker, "background.js");
+        assert.equal(built.manifest.browser_specific_settings, undefined);
+        assert.equal(built.manifest.protocol_handlers, undefined);
       }
-    }
 
-    const popupHtml = fs.readFileSync(path.join(built.distDir, "popup.html"), "utf8");
-    assert.match(popupHtml, /Quick Setup/);
-    assert.match(popupHtml, /Troubleshooting/);
-    assert.match(popupHtml, /Use Fi Web Dialer/);
+      const htmlFiles = targetName === "firefox" ? ["popup.html", "dial.html"] : ["popup.html"];
+      for (const htmlFile of htmlFiles) {
+        const html = fs.readFileSync(path.join(built.distDir, htmlFile), "utf8");
+        assert.doesNotMatch(
+          html,
+          /<script(?![^>]*\bsrc=)[^>]*>/i,
+          `${targetName}/${htmlFile} must not use inline scripts`
+        );
+        for (const match of html.matchAll(/<(?:script[^>]*src|link[^>]*href)="([^"]+)"/gi)) {
+          const refPath = match[1].replace(/^\//, "");
+          assert.ok(
+            built.files.includes(refPath),
+            `${targetName}/${htmlFile} references missing asset "${refPath}"`
+          );
+        }
+      }
+
+      const popupHtml = fs.readFileSync(path.join(built.distDir, "popup.html"), "utf8");
+      assert.match(popupHtml, /Quick Setup/);
+      assert.match(popupHtml, /Troubleshooting/);
+    }
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
 
-test("multi-browser repo layout supports adding a second browser target (chrome) without duplicating shared code", () => {
+test("multi-browser repo layout supports adding an extra target (edge) without duplicating shared code", () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fi-dialer-multibrowser-"));
   try {
     fs.cpSync(path.join(DEFAULT_REPO_ROOT, "src"), path.join(tmpRoot, "src"), { recursive: true });
 
-    const chromeDir = path.join(tmpRoot, "src", "targets", "chrome");
-    fs.mkdirSync(chromeDir, { recursive: true });
+    const edgeDir = path.join(tmpRoot, "src", "targets", "edge");
+    fs.mkdirSync(edgeDir, { recursive: true });
     fs.writeFileSync(
-      path.join(chromeDir, "manifest.json"),
+      path.join(edgeDir, "manifest.json"),
       JSON.stringify(
         {
           manifest_version: 3,
           name: "Fi Web Dialer",
-          version: "0.1.0",
-          description: "Chrome target test",
+          version: "1.0.2",
+          description: "Edge target test",
           icons: { "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
           permissions: ["tabs", "scripting"],
           host_permissions: ["<all_urls>"],
@@ -130,17 +145,17 @@ test("multi-browser repo layout supports adding a second browser target (chrome)
       )
     );
     fs.writeFileSync(
-      path.join(chromeDir, "background.js"),
+      path.join(edgeDir, "background.js"),
       'importScripts("shared/webext.js", "shared/tab-routing.js");\n'
     );
-    fs.writeFileSync(path.join(chromeDir, "content-interceptor.js"), "// wrapper\n");
-    fs.writeFileSync(path.join(chromeDir, "content-dialer.js"), "// wrapper\n");
+    fs.writeFileSync(path.join(edgeDir, "content-interceptor.js"), "// wrapper\n");
+    fs.writeFileSync(path.join(edgeDir, "content-dialer.js"), "// wrapper\n");
 
     const targets = discoverTargets(tmpRoot);
-    assert.deepEqual(targets, ["chrome", "firefox"]);
+    assert.deepEqual(targets, ["chromium", "edge", "firefox"]);
 
     const results = buildAll([], tmpRoot);
-    assert.equal(results.length, 2);
+    assert.equal(results.length, 3);
     for (const res of results) {
       assert.ok(res.files.includes("shared/tab-routing.js"));
       assert.ok(res.files.includes("shared/dialer-dom.js"));
@@ -170,22 +185,27 @@ test("validateBuiltTarget rejects broken manifest references", () => {
   }
 });
 
-test("packageTargets creates a valid zip archive for firefox", () => {
+test("packageTargets creates valid zip archives for firefox and chromium", () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fi-dialer-pkg-"));
   try {
     fs.cpSync(path.join(DEFAULT_REPO_ROOT, "src"), path.join(tmpRoot, "src"), { recursive: true });
-    const [pkg] = packageTargets(["firefox"], tmpRoot);
-    assert.ok(fs.existsSync(pkg.outPath));
+    const packages = packageTargets(["chromium", "firefox"], tmpRoot);
+    assert.equal(packages.length, 2);
 
-    const zipBuf = fs.readFileSync(pkg.outPath);
-    const entries = parseZipEntries(zipBuf);
-    assert.ok(entries.has("manifest.json"));
-    assert.ok(entries.has("background.js"));
-    assert.ok(entries.has("shared/phone.js"));
-    assert.ok(entries.has("icons/icon-48.png"));
+    for (const pkg of packages) {
+      assert.ok(fs.existsSync(pkg.outPath));
+      const zipBuf = fs.readFileSync(pkg.outPath);
+      const entries = parseZipEntries(zipBuf);
+      assert.ok(entries.has("manifest.json"));
+      assert.ok(entries.has("background.js"));
+      assert.ok(entries.has("shared/phone.js"));
+      assert.ok(entries.has("shared/popup.css"));
+      assert.ok(entries.has("shared/popup-controller.js"));
+      assert.ok(entries.has("icons/icon-48.png"));
 
-    const parsedManifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
-    assert.equal(parsedManifest.name, "Fi Web Dialer");
+      const parsedManifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
+      assert.equal(parsedManifest.name, "Fi Web Dialer");
+    }
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

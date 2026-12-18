@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { getWebExtApi } = require("../src/shared/webext.js");
+const { getWebExtApi, addAsyncMessageListener } = require("../src/shared/webext.js");
 const {
   FI_WEB_CALLS_URL,
   waitForTabComplete,
@@ -409,5 +409,50 @@ test("protocol handler preserves original tab via goBack when hasHistory=true an
   assert.deepEqual(resFresh, { ok: true, tabId: 22, tabHandled: true });
   assert.deepEqual(api.calls.removedTabs, [10]);
 
+  listener.uninstall();
+});
+
+test("addAsyncMessageListener returns true and invokes sendResponse under Chromium (no browser global)", async () => {
+  const registered = [];
+  const runtime = {
+    onMessage: {
+      addListener: (fn) => registered.push(fn),
+      removeListener: () => {}
+    }
+  };
+
+  // Chromium scope: no `browser` global, `sendResponse` callback supplied
+  addAsyncMessageListener(
+    runtime,
+    (msg) => (msg.type === "IGNORED" ? undefined : Promise.resolve({ ok: true, echo: msg.type })),
+    {}
+  );
+
+  const [listener] = registered;
+  let respondedWith = null;
+  const keepOpen = listener(
+    { type: "CHECK_DIALER_ACTIVE" },
+    {},
+    (payload) => {
+      respondedWith = payload;
+    }
+  );
+  assert.equal(keepOpen, true);
+
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(respondedWith, { ok: true, echo: "CHECK_DIALER_ACTIVE" });
+
+  // Unhandled sync message returns undefined and does not keep channel open
+  const syncRet = listener({ type: "IGNORED" }, {}, () => {});
+  assert.equal(syncRet, undefined);
+});
+
+test("syncOnInit updates badge without re-injecting open tabs on every Service Worker wake-up", () => {
+  const api = createFakeWebExt({
+    hasAllUrls: true,
+    initialTabs: [{ id: 1, url: "https://example.com" }]
+  });
+  const listener = installBackgroundListener(api, { syncOnInit: true });
+  assert.equal(api.calls.executedScripts.length, 0);
   listener.uninstall();
 });

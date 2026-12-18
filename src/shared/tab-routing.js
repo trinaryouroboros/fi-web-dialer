@@ -377,27 +377,42 @@
       return undefined;
     }
 
+    function syncBadgeOnly() {
+      syncHostPermissionState(api, { ...options, injectExisting: false }).catch((err) => {
+        logger.warn("[Fi Web Dialer] Failed to sync badge state:", err);
+      });
+    }
+
     function onLifecycleSync() {
       syncHostPermissionState(api, options).catch((err) => {
         logger.warn("[Fi Web Dialer] Failed to sync host permission state:", err);
       });
     }
 
-    api.runtime.onMessage.addListener(onMessage);
+    const addAsyncListener =
+      options.addAsyncMessageListener ?? globalScope.FiWebDialer?.addAsyncMessageListener;
+    const removeMessageListener =
+      typeof addAsyncListener === "function"
+        ? addAsyncListener(api.runtime, onMessage)
+        : (() => {
+            api.runtime.onMessage.addListener(onMessage);
+            return () => api.runtime.onMessage.removeListener?.(onMessage);
+          })();
+
     api.runtime.onInstalled?.addListener?.(onLifecycleSync);
     api.runtime.onStartup?.addListener?.(onLifecycleSync);
     api.permissions?.onAdded?.addListener?.(onLifecycleSync);
     api.permissions?.onRemoved?.addListener?.(onLifecycleSync);
 
     if (options.syncOnInit !== false) {
-      onLifecycleSync();
+      syncBadgeOnly();
     }
 
     return {
       handleDialRequest,
       syncHostPermissionState: () => syncHostPermissionState(api, options),
       uninstall() {
-        api.runtime.onMessage.removeListener?.(onMessage);
+        removeMessageListener();
         api.runtime.onInstalled?.removeListener?.(onLifecycleSync);
         api.runtime.onStartup?.removeListener?.(onLifecycleSync);
         api.permissions?.onAdded?.removeListener?.(onLifecycleSync);

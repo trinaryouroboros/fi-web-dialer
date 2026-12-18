@@ -111,7 +111,38 @@
     return null;
   }
 
-  const exported = { getWebExtApi };
+  /**
+   * Registers an async `runtime.onMessage` handler that supports both Firefox's
+   * Promise-returning listeners and Chromium's `return true` + `sendResponse()`.
+   */
+  function addAsyncMessageListener(runtime, handler, scope = globalScope) {
+    function listener(message, sender, sendResponse) {
+      const result = handler(message, sender);
+      if (!isThenable(result)) {
+        return undefined;
+      }
+
+      const usePromiseReturn = Boolean(scope?.browser) || typeof sendResponse !== "function";
+      if (usePromiseReturn) {
+        return result;
+      }
+
+      Promise.resolve(result)
+        .then((payload) => sendResponse(payload))
+        .catch((err) => sendResponse({ ok: false, reason: err?.message || String(err) }));
+      return true;
+    }
+
+    runtime.onMessage.addListener(listener);
+    return () => {
+      runtime.onMessage.removeListener?.(listener);
+    };
+  }
+
+  const exported = {
+    getWebExtApi,
+    addAsyncMessageListener
+  };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = exported;
