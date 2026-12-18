@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build and validate extension targets
+        run: npm run build && npm run validate
+
+      - name: Run full test suite (unit, store assets, and available browser E2E)
+        run: npm test
+
+      - name: Package Firefox & Chromium release archives
+        run: npm run package:all
+
+      - name: Lint Firefox archive with web-ext
+        run: npx --yes web-ext lint -s dist/fi-web-dialer-firefox-v*.zip

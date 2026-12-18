@@ -10,8 +10,9 @@ Thank you for contributing to **Fi Web Dialer**! This repository builds **Mozill
   - `src/targets/chromium/` — Chrome, Edge, and Brave MV3 (`background.service_worker` via `importScripts`, `minimum_chrome_version: "111"` for `world: "MAIN"`).
 - `src/assets/` — Source master icon and pre-sized extension PNGs (`16`, `32`, `48`, `96`, `128`).
 - `scripts/` — Dependency-free Node build, validation, and `.zip` packaging scripts (`build.mjs`, `package.mjs`, `lib/targets.mjs`).
-- `tests/` — Node unit tests, manifest/package validation tests, and headless E2E tests (Firefox Marionette + Chromium CDP).
-- `store/` — Store listing copy, reviewer justifications, and graphic assets for AMO (`store/amo/`), Chrome Web Store (`store/chrome/`), and Microsoft Edge Add-ons (`store/edge/`).
+- `tests/` — Node unit tests, manifest/package/store-asset validation tests, and headless E2E tests (Firefox Marionette + Chromium CDP).
+- `store/` — Store listing copy, reviewer justifications, and verified graphic assets for AMO (`store/amo/`), Chrome Web Store (`store/chrome/`), and Microsoft Edge Add-ons (`store/edge/`).
+- `.github/` — Issue/PR contribution checklists (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`) and CI workflow (`.github/workflows/ci.yml`).
 
 ## 2. Engineering & Review Constraints
 
@@ -71,11 +72,16 @@ npm run package:all
 
 1. Bump `"version"` in `package.json` and every `src/targets/*/manifest.json`.
 2. Update `README.md`, `PRIVACY.md` (if permissions or scope changed), and `store/` notes/assets if needed.
-3. Run the full verification suite:
+   - If updating screenshots or promotional tiles in `store/chrome/assets/` or `store/amo/assets/`, ensure screenshots and tiles are stripped to **24-bit opaque PNG (`colorType=2`, no alpha)** with ImageMagick:
+     ```bash
+     magick input.png -background "#0b1220" -alpha remove -alpha off -strip PNG24:output.png
+     ```
+3. Run the full verification suite (`npm test` validates versions, community docs, and PNG24 store asset dimensions/color types):
    ```bash
    npm test
+   npm run validate
    npm run package:all
    npx --yes web-ext lint -s dist/fi-web-dialer-firefox-v<version>.zip
    ```
-4. Test manually in Firefox (`dist/firefox`) and Chrome/Edge/Brave (`dist/chromium`).
-5. Tag and push (`git tag v<version>`), then upload the new `.zip` packages to AMO, Chrome Web Store, and Microsoft Partner Center.
+4. Complete the checklist in `.github/PULL_REQUEST_TEMPLATE.md` and test manually in Firefox (`dist/firefox`) and Chrome/Edge/Brave (`dist/chromium`).
+5. Tag and push (`git tag -a v<version> -m "Release v<version>" && git push origin main v<version>`), attach the `.zip` packages to a GitHub Release, and upload to AMO, Chrome Web Store, and Microsoft Partner Center.

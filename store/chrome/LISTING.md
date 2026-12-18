@@ -65,11 +65,19 @@ All screenshots and promo tiles below are exported as **24-bit RGB PNG (no alpha
   `store/chrome/assets/chrome-icon-128.png` *(96×96 artwork centered with 16px transparent margin per Chrome Web Store icon guidelines)*
 - **Small Promo Tile (`440×280` 24-bit PNG, no alpha):**
   `store/chrome/assets/promo-small-440x280.png`
-- **Screenshots (`1280×800` 24-bit PNG, no alpha):**
+- **Marquee Promo Tile (`1400×560` 24-bit PNG, no alpha, optional for homepage featuring):**
+  `store/chrome/assets/promo-marquee-1400x560.png`
+- **Screenshots (`1280×800` 24-bit PNG, no alpha — 3 of 5 allowed):**
   1. `store/chrome/assets/screenshot-1-popup.png` — Chromium toolbar popup status, Quick Setup, and Troubleshooting.
   2. `store/chrome/assets/screenshot-2-tel-interception.png` — Intercepting `tel:` links and Google Search phone triggers without OS prompts.
   3. `store/chrome/assets/screenshot-3-dialer-prefill.png` — Automatically clicks **Make a call** and enters the number safely without auto-dialing.
-- **Marquee Promo Tile (`1400×560`):** Optional (not needed for standard submission).
+
+### Chrome Web Store Particulars & Policy Limits
+- **Extension Name limit:** `<= 75` chars (`Fi Web Dialer` = `13` chars).
+- **Manifest Summary limit:** `<= 132` chars (`manifest.json` `description` = `87` chars; avoid buzzwords like "best" or keyword stuffing).
+- **Store Description limit:** `<= 16,000` chars.
+- **Image Format Rule:** Store Icon **must** have transparency (`RGBA`, `colorType=6`); **Screenshots**, **Small Promo Tile**, and **Marquee Promo Tile** **must** be opaque 24-bit PNG (`PNG24`, `colorType=2`, no alpha) or JPEG with square corners. Run `magick input.png -background "#0b1220" -alpha remove -alpha off -strip PNG24:output.png` if replacing assets.
+- **Minimum Chrome Version:** `"111"` in `manifest.json` ensures `"world": "MAIN"` content scripts are natively supported.
 
 ### Additional Fields
 - **Official URL / Website:** `https://github.com/trinaryouroboros/fi-web-dialer`
@@ -86,5 +94,6 @@ All screenshots and promo tiles below are exported as **24-bit RGB PNG (no alpha
 3. Under **Distribution**:
    - **Visibility:** `Public` (or `Unlisted` if sharing a private link first).
    - **Distribution:** `All regions`.
-4. Click **Save draft**, confirm zero red validation badges, and click **Submit for review**.
+4. Click **Save draft**, confirm zero red validation badges, and click **Submit for review** (you may optionally use partial rollout `%` on future updates).
    - Because `<all_urls>` + `scripting` + `world: "MAIN"` are declared in `manifest.json`, expect manual review (typically a few days to ~1 week).
+   - **Common Review Rejection Triggers Already Mitigated:** Over-broad permissions without specific justification, outdated/Firefox-only privacy policy wording, RGBA screenshots, or unbundled remote code.

@@ -29,7 +29,13 @@ Edge users can install extensions directly from the Chrome Web Store, or you can
 - **Visibility:** `Public` (searchable on Microsoft Edge Add-ons).
 - **Markets:** All markets / regions.
 - **Category:** `Productivity` or `Social & Communication`.
-- **Short & Detailed Descriptions:** Reuse the exact text from [../chrome/LISTING.md](../chrome/LISTING.md).
+- **Short Description (87 chars, matches `manifest.json`):**
+  `Intercepts tel: links and opens them in your Google Messages / Google Fi web calls tab.`
+- **Detailed Description:** Reuse the full text from [../chrome/LISTING.md](../chrome/LISTING.md).
+- **Search Terms / Keywords (up to 7):**
+  `google fi`, `fi web calls`, `tel link`, `click to call`, `phone dialer`, `google messages`, `web dialer`
+- **Copyright Notice:** `Copyright (c) 2026 trinaryouroboros (MIT License)`
+- **Mature / Adult content:** Unchecked / No.
 - **Privacy Policy URL:** `https://github.com/trinaryouroboros/fi-web-dialer/blob/main/PRIVACY.md`
 - **Support / Website URLs:**
   - Website: `https://github.com/trinaryouroboros/fi-web-dialer`
@@ -39,12 +45,14 @@ Edge users can install extensions directly from the Chrome Web Store, or you can
 
 ## 4. Store Assets
 
-- **Store Logo (`300×300` PNG recommended, `128×128` minimum):**
-  `store/edge/assets/edge-logo-300.png` *(clean 1:1 PNG generated from `src/assets/icon-master.png`)*
-- **Screenshots (`1280×800`, up to 6):**
-  Reuse `store/chrome/assets/screenshot-1-popup.png`, `screenshot-2-tel-interception.png`, and `screenshot-3-dialer-prefill.png`.
-- **Promotional Tiles (`440×280`, optional):**
+- **Store Logo (`300×300` PNG recommended, `128×128` minimum, 1:1 square):**
+  `store/edge/assets/edge-logo-300.png` *(generated from `src/assets/icon-master.png`)*
+- **Screenshots (`1280×800` opaque `PNG24`, up to 6):**
+  Reuse `store/chrome/assets/screenshot-1-popup.png`, `screenshot-2-tel-interception.png`, and `screenshot-3-dialer-prefill.png` *(or `640×480` if capturing compact crops)*.
+- **Small Promotional Tile (`440×280` opaque `PNG24`, optional):**
   Reuse `store/chrome/assets/promo-small-440x280.png`.
+- **Large Promotional Tile (`1400×560` PNG, optional):**
+  Reuse `store/chrome/assets/promo-marquee-1400x560.png`.
 
 ---
 

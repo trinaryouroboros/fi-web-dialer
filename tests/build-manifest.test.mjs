@@ -210,3 +210,89 @@ test("packageTargets creates valid zip archives for firefox and chromium", () =>
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+function readPngHeader(filePath) {
+  const buf = fs.readFileSync(filePath);
+  assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${filePath} must be PNG`);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+    bitDepth: buf[24],
+    colorType: buf[25],
+    hasTrns: buf.includes("tRNS")
+  };
+}
+
+test("contribution checklists, docs, version parity, and store graphics match CWS/Edge/AMO rules", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(DEFAULT_REPO_ROOT, "package.json"), "utf8"));
+  const chromeManifest = JSON.parse(
+    fs.readFileSync(path.join(DEFAULT_REPO_ROOT, "src", "targets", "chromium", "manifest.json"), "utf8")
+  );
+  const firefoxManifest = JSON.parse(
+    fs.readFileSync(path.join(DEFAULT_REPO_ROOT, "src", "targets", "firefox", "manifest.json"), "utf8")
+  );
+
+  assert.equal(chromeManifest.version, pkg.version);
+  assert.equal(firefoxManifest.version, pkg.version);
+  assert.ok(chromeManifest.description.length <= 132, "CWS manifest description must stay <= 132 chars");
+
+  for (const relDoc of [
+    "README.md",
+    "PRIVACY.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    "LICENSE",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/ISSUE_TEMPLATE/bug_report.md",
+    ".github/ISSUE_TEMPLATE/feature_request.md",
+    ".github/workflows/ci.yml",
+    "store/README.md",
+    "store/amo/LISTING.md",
+    "store/amo/REVIEWER_NOTES.md",
+    "store/chrome/LISTING.md",
+    "store/chrome/REVIEWER_NOTES.md",
+    "store/edge/SUBMISSION.md"
+  ]) {
+    assert.ok(fs.existsSync(path.join(DEFAULT_REPO_ROOT, relDoc)), `Missing doc/checklist file: ${relDoc}`);
+  }
+
+  const privacyText = fs.readFileSync(path.join(DEFAULT_REPO_ROOT, "PRIVACY.md"), "utf8");
+  assert.match(privacyText, /Firefox/);
+  assert.match(privacyText, /Chromium|Chrome/);
+
+  // Chrome Web Store icon: 128x128 RGBA PNG (colorType 6)
+  const chromeIcon = readPngHeader(
+    path.join(DEFAULT_REPO_ROOT, "store", "chrome", "assets", "chrome-icon-128.png")
+  );
+  assert.deepEqual(
+    { w: chromeIcon.width, h: chromeIcon.height, ct: chromeIcon.colorType, trns: chromeIcon.hasTrns },
+    { w: 128, h: 128, ct: 6, trns: false }
+  );
+
+  // Edge Store Logo: 300x300 PNG
+  const edgeLogo = readPngHeader(
+    path.join(DEFAULT_REPO_ROOT, "store", "edge", "assets", "edge-logo-300.png")
+  );
+  assert.deepEqual({ w: edgeLogo.width, h: edgeLogo.height }, { w: 300, h: 300 });
+
+  // Chrome Web Store + Edge opaque PNG24 assets (colorType 2, zero alpha/tRNS)
+  const expectedOpaque = [
+    ["store/chrome/assets/promo-small-440x280.png", 440, 280],
+    ["store/chrome/assets/promo-marquee-1400x560.png", 1400, 560],
+    ["store/chrome/assets/screenshot-1-popup.png", 1280, 800],
+    ["store/chrome/assets/screenshot-2-tel-interception.png", 1280, 800],
+    ["store/chrome/assets/screenshot-3-dialer-prefill.png", 1280, 800],
+    ["store/amo/assets/screenshot-1-popup.png", 1280, 800],
+    ["store/amo/assets/screenshot-2-tel-interception.png", 1280, 800],
+    ["store/amo/assets/screenshot-3-dialer-prefill.png", 1280, 800]
+  ];
+  for (const [relImg, expW, expH] of expectedOpaque) {
+    const info = readPngHeader(path.join(DEFAULT_REPO_ROOT, relImg));
+    assert.deepEqual(
+      { w: info.width, h: info.height, bd: info.bitDepth, ct: info.colorType, trns: info.hasTrns },
+      { w: expW, h: expH, bd: 8, ct: 2, trns: false },
+      `${relImg} must be 8-bit 24bpp opaque RGB PNG (colorType=2, no tRNS)`
+    );
+  }
+});

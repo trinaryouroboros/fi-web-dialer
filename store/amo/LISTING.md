@@ -18,7 +18,7 @@ Use the fields below when submitting **Fi Web Dialer** at `https://addons.mozill
 Click any `tel:` phone number link on the web and send it straight to your Google Fi / Google Messages Web Calls tab (`messages.google.com/fiwebcalls`) instead of launching an external desktop app.
 
 **Key Features**
-- **Instant `tel:` interception:** Catches standard `tel:` links, Shadow DOM links, and script-triggered `tel:` calls (`detached a.click()`, `window.open("tel:...")`, `iframe.src`).
+- **Instant `tel:` interception:** Catches standard `tel:` links, Shadow DOM links, Google Search call buttons (`Call Phone Number ...`), and script-triggered `tel:` calls (`detached a.click()`, `window.open("tel:...")`, `iframe.src`).
 - **Preserves active SMS chats:** Reuses and focuses an open `/fiwebcalls/calls` or `/web/calls` tab without clobbering active text message drafts; opens a new calls tab when needed.
 - **Prepares the dialer safely:** Automatically clicks **Make a call** if needed and fills the phone number into the dialer input field—never auto-dials without your confirmation.
 - **Built-in Firefox protocol handler fallback:** Registers **Fi Web Dialer** (`tel`) so script redirects (such as Google Search results) can also route straight to Fi Web Calls.
