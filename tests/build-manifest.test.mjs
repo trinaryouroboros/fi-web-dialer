@@ -58,7 +58,7 @@ test("discoverTargets detects chromium and firefox and produces valid bundles", 
       const built = buildTarget(targetName, tmpRoot);
       assert.equal(built.manifest.manifest_version, 3);
       assert.equal(built.manifest.name, "Fi Web Dialer");
-      assert.equal(built.manifest.version, "1.0.2");
+      assert.equal(built.manifest.version, "1.0.3");
       assert.ok(built.files.includes("manifest.json"));
       assert.ok(built.files.includes("popup.html"));
       assert.ok(built.files.includes("content-main.js"));
@@ -121,7 +121,7 @@ test("multi-browser repo layout supports adding an extra target (edge) without d
         {
           manifest_version: 3,
           name: "Fi Web Dialer",
-          version: "1.0.2",
+          version: "1.0.3",
           description: "Edge target test",
           icons: { "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
           permissions: ["tabs", "scripting"],
@@ -237,6 +237,7 @@ test("contribution checklists, docs, version parity, and store graphics match CW
   assert.ok(chromeManifest.description.length <= 132, "CWS manifest description must stay <= 132 chars");
 
   for (const relDoc of [
+    "CHANGELOG.md",
     "README.md",
     "PRIVACY.md",
     "CONTRIBUTING.md",

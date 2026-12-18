@@ -39,7 +39,7 @@ Fi Web Dialer is an independent, open-source utility licensed under the MIT Lice
 
 ## Upload & Assets
 
-- **Package Archive:** `dist/fi-web-dialer-firefox-v1.0.2.zip` (generated via `npm run package:firefox`)
+- **Package Archive:** `dist/fi-web-dialer-firefox-v1.0.3.zip` (generated via `npm run package:firefox`)
 - **Requires separate source code upload?** **No** — all files inside the `.zip` are unminified, readable ES6+ vanilla JavaScript.
 - **Store Icon (`128x128` or `512x512`):** `store/amo/assets/amo-icon-128.png` (or `store/amo/assets/amo-icon-512.png`)
 - **Screenshots (`1280x800`):**

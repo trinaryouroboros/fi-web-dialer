@@ -1,6 +1,6 @@
 # Chrome Web Store Listing & Submission Guide
 
-Use this guide when submitting **Fi Web Dialer** (`dist/fi-web-dialer-chromium-v1.0.2.zip`) on the Chrome Web Store Developer Dashboard (`https://chrome.google.com/webstore/devconsole`). Publishing to the Chrome Web Store supports **Google Chrome**, **Brave**, **Vivaldi**, **Opera**, and **Microsoft Edge**.
+Use this guide when submitting **Fi Web Dialer** (`dist/fi-web-dialer-chromium-v1.0.3.zip`) on the Chrome Web Store Developer Dashboard (`https://chrome.google.com/webstore/devconsole`). Publishing to the Chrome Web Store supports **Google Chrome**, **Brave**, **Vivaldi**, **Opera**, and **Microsoft Edge**.
 
 ---
 
@@ -21,7 +21,7 @@ Use this guide when submitting **Fi Web Dialer** (`dist/fi-web-dialer-chromium-v
    npm test
    npm run package:chromium
    ```
-2. Click **+ New Item** and upload `dist/fi-web-dialer-chromium-v1.0.2.zip`.
+2. Click **+ New Item** and upload `dist/fi-web-dialer-chromium-v1.0.3.zip`.
 
 ---
 

@@ -71,7 +71,7 @@ npm run package:all
 ## 5. Release & Store Update Checklist
 
 1. Bump `"version"` in `package.json` and every `src/targets/*/manifest.json`.
-2. Update `README.md`, `PRIVACY.md` (if permissions or scope changed), and `store/` notes/assets if needed.
+2. Update `CHANGELOG.md`, `README.md`, `PRIVACY.md` (if permissions or scope changed), and `store/` notes/assets if needed.
    - If updating screenshots or promotional tiles in `store/chrome/assets/` or `store/amo/assets/`, ensure screenshots and tiles are stripped to **24-bit opaque PNG (`colorType=2`, no alpha)** with ImageMagick:
      ```bash
      magick input.png -background "#0b1220" -alpha remove -alpha off -strip PNG24:output.png

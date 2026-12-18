@@ -19,7 +19,7 @@ Edge users can install extensions directly from the Chrome Web Store, or you can
    npm run package:chromium
    ```
 2. In Partner Center -> **Microsoft Edge** -> click **Create new extension**.
-3. Upload the Chromium MV3 archive: `dist/fi-web-dialer-chromium-v1.0.2.zip`.
+3. Upload the Chromium MV3 archive: `dist/fi-web-dialer-chromium-v1.0.3.zip`.
    - Partner Center validates `manifest.json` automatically upon upload.
 
 ---

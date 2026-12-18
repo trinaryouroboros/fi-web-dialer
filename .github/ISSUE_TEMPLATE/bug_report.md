@@ -8,7 +8,7 @@ labels: bug
 ## Environment
 - **Browser & Version:** *(e.g. Chrome 159, Edge 159, Brave 1.x, Firefox 142+)*
 - **OS:** *(e.g. Windows 11, macOS, Linux)*
-- **Fi Web Dialer Version:** *(e.g. 1.0.2)*
+- **Fi Web Dialer Version:** *(e.g. 1.0.3)*
 - **Install Method:** *(Chrome Web Store / Edge Add-ons / Firefox AMO / Unpacked `dist/`)*
 
 ## Permissions Check

@@ -48,6 +48,7 @@ fi-web-dialer/
 │   ├── chrome/                 # Chrome Web Store copy, reviewer notes & PNG24 graphics
 │   └── edge/                   # Microsoft Edge Add-ons Partner Center notes & 300x300 logo
 ├── .github/                    # Issue/PR templates & GitHub Actions CI workflow
+├── CHANGELOG.md                # Release history across browser targets
 ├── CODE_OF_CONDUCT.md          # Contributor Covenant Code of Conduct
 ├── CONTRIBUTING.md             # Contributor workflow, architecture rules & release checklist
 ├── PRIVACY.md                  # Zero-data-collection privacy policy
@@ -91,7 +92,7 @@ Requires **Mozilla Firefox 142+** (built via `npm run build:firefox`).
 ## Packaging for Distribution
 
 ```bash
-# Package all targets (dist/fi-web-dialer-chromium-v1.0.2.zip & dist/fi-web-dialer-firefox-v1.0.2.zip)
+# Package all targets (dist/fi-web-dialer-chromium-v1.0.3.zip & dist/fi-web-dialer-firefox-v1.0.3.zip)
 npm run package:all
 
 # Or package individually
@@ -114,6 +115,7 @@ npm run test:e2e
 
 ## Documentation & Store Submissions
 
+- **[CHANGELOG.md](CHANGELOG.md):** Version history and release notes across all targets.
 - **[PRIVACY.md](PRIVACY.md):** Privacy policy and permission justifications (hosted URL used by all extension stores).
 - **[CONTRIBUTING.md](CONTRIBUTING.md):** Development setup, shared vs. target conventions, testing guide, ImageMagick asset conversion, and release checklist.
 - **[SECURITY.md](SECURITY.md) & [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md):** Security vulnerability reporting policy and contributor standards.

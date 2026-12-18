@@ -39,7 +39,7 @@ Required to inject the tel: interceptor into already-open http/https tabs upon e
 ## 3. Remote Code & Data Usage Declarations
 
 - **Are you using remote code?**
-  Select **No, I am not using remote code.** All JavaScript, HTML, and CSS live inside `dist/fi-web-dialer-chromium-v1.0.2.zip` as readable, unminified ES6+ source files matching the public repository (`https://github.com/trinaryouroboros/fi-web-dialer`).
+  Select **No, I am not using remote code.** All JavaScript, HTML, and CSS live inside `dist/fi-web-dialer-chromium-v1.0.3.zip` as readable, unminified ES6+ source files matching the public repository (`https://github.com/trinaryouroboros/fi-web-dialer`).
 - **Data Usage Checkboxes:**
   Leave **all** user-data collection boxes **unchecked** — Fi Web Dialer collects, stores, logs, sells, and transmits zero user data (`storage` permission is not requested).
 - **Privacy Policy URL:**

@@ -1,6 +1,6 @@
 {
   "name": "fi-web-dialer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Multi-browser WebExtension repository for Fi Web Dialer (Firefox and Chromium: Chrome, Edge, Brave)",
   "license": "MIT",
