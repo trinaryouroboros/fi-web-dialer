@@ -8,6 +8,7 @@ node_modules/
 coverage/
 .nyc_output/
 
-# OS / editor noise
+# OS / editor / tool runtime noise
 .DS_Store
 Thumbs.db
+.github/context-mode/
